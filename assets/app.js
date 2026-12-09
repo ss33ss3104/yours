@@ -356,28 +356,3 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuButton?.getAttr
     up.observe(stage);
   } else stage.classList.add('is-up');
 })();
-
-// トップFVの写真が、画面の中でマウスに少し引っ張られる。マウスのある端末だけ。動きを止めている間・動きを減らす設定では動かさない。
-(() => {
-  const sec = document.querySelector('.rise');
-  const img = sec && sec.querySelector('.rise-photo img');
-  if (!img || !matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const MAX = 16; // 引っ張られる最大量（px）。端が見えないよう、写真は少し拡大しておく
-  let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-  img.style.scale = '1.09'; // 拡大の中心が下寄り（72%）なので、下端に余白を残すため大きめに
-  const off = () => document.documentElement.classList.contains('motion-off');
-  const tick = () => {
-    x += (tx - x) * .06; y += (ty - y) * .06;
-    img.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
-    raf = Math.abs(tx - x) > .05 || Math.abs(ty - y) > .05 ? requestAnimationFrame(tick) : 0;
-  };
-  const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  sec.addEventListener('pointermove', e => {
-    if (off()) { tx = ty = 0; go(); return; }
-    const r = sec.getBoundingClientRect(), h = Math.min(r.height, innerHeight);
-    tx = ((e.clientX - r.left) / r.width * 2 - 1) * MAX;
-    ty = Math.max(-1, Math.min(1, (e.clientY - r.top) / h * 2 - 1)) * MAX;
-    go();
-  });
-  sec.addEventListener('pointerleave', () => { tx = ty = 0; go(); });
-})();
