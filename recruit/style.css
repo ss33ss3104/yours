@@ -204,3 +204,10 @@ body{word-break:auto-phrase}
 h1,h2,h3,h4,dt,summary,figcaption{text-wrap:balance}
 p,li,dd{text-wrap:pretty}
 html{overflow-x:clip}
+
+/* ===== 文字サイズの調整（2026-12-09 Codexレビューのうち本人が採用した分） ===== */
+/* 募集カード：スマホで職種名・項目名が小さく、何の募集かを拾いにくかった */
+.job-card h3 small{font-size:clamp(16px,calc(.96rem + .14vw),18px)}
+.job-facts dt{font-size:15px}
+.job-facts dd{font-size:clamp(16px,calc(.96rem + .12vw),17px)}
+.job-detail-link{font-size:16px}

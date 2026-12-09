@@ -651,6 +651,7 @@ h1,h2,h3,h4,dt,summary,figcaption{text-wrap:balance}
 p,li,dd{text-wrap:pretty}
 .price{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px}
 .price strong,.price span{white-space:nowrap}
+.price .range-sep{font-size:inherit;font-weight:inherit;margin:0 .12em} /* この書体の「–」は幅いっぱいで前後の数字に接するため、少し離す（2026-12-09） */
 @media(max-width:620px){.price strong{font-size:clamp(34px,10vw,46px)}}
 .nowrap{white-space:nowrap}
 /* スマホ：手前の波は app.js がSVG（.tide-front）で描く。紙の帯（.tide-wave）は使わない */
@@ -740,3 +741,16 @@ html body.nav-open:has(.header) .header .nav,html body.nav-open:has(.header) .he
  .rise-cast .rise-person:nth-child(3){right:25vw!important}
  .rise-cast .rise-person:nth-child(4){right:-2vw!important}
 }
+
+/* ===== 文字サイズの調整（2026-12-09 Codexレビューのうち本人が採用した分。work/review/261209_codex_text_size.md） ===== */
+/* 1. トップのサービスカード「利用できる方」と対象者の文 */
+.chapter-target b{font-size:15px;letter-spacing:.08em}
+.chapter-copy>p.chapter-target{font-size:clamp(16px,calc(.96rem + .12vw),17px)}
+/* 2. 利用・入力の判断に要る注記（料金の違い・計算内訳・フォームの入力案内）。番号やキャプションなどの補足は14pxのまま */
+.note,.cost-note,.cost-examples article p:last-child,.form .hint{font-size:clamp(16px,calc(.96rem + .12vw),17px)}
+.tag{font-size:14px}
+/* 3. 地域連携の記事タイトルと日付：下層ページ共通の見出し指定に負けて効いていなかった */
+main:not(.editorial-home) .page-head.article-head h1{font-size:clamp(30px,calc(1.55rem + 1.34vw),44px);line-height:1.35}
+main:not(.editorial-home) .page-head.article-head .intro{font-size:14px;color:var(--muted)}
+/* 4. 同じ役割の小見出し（h3）を PC25・スマホ21 にそろえる */
+.section h3,.line-list h3,.day-list h3,.home-item h3,.steps h3{font-size:clamp(21px,calc(1.21rem + .4vw),25px)}
