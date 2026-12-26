@@ -370,6 +370,9 @@ main:not(.editorial-home) .page-head h1,.gh-intro-visual h1{font-size:clamp(38px
 main:not(.editorial-home) .page-head .intro{font-size:var(--fs-lead);color:var(--ink);max-width:40em;line-height:1.85}
 .page-illustration{width:clamp(84px,11vw,170px);height:clamp(84px,11vw,170px);top:clamp(30px,4vw,60px)}
 .illustrated-page-head{padding-right:clamp(100px,14vw,200px)}
+/* 1行の長い見出し（見学・相談、地域連携推進、短期入所）が右のイラストに重ならない大きさにする */
+@media(min-width:901px){main:not(.editorial-home) .page-head:has(>.page-illustration:is([src*="/icon-13."],[src*="/icon-09."],[src*="/icon-15."])) h1{font-size:clamp(38px,4.5vw,70px)}}
+@media(max-width:430px){.illustrated-page-head>.page-illustration{width:64px;height:64px;top:26px}}
 .gh-intro-visual h1{font-size:clamp(34px,4.3vw,64px)!important}
 .gh-intro-photo img{border-radius:40px 110px 40px 40px;transition:border-radius .8s var(--glide)}
 .gh-intro-photo:hover img{border-radius:110px 40px 110px 40px}
@@ -754,3 +757,57 @@ main:not(.editorial-home) .page-head.article-head h1{font-size:clamp(30px,calc(1
 main:not(.editorial-home) .page-head.article-head .intro{font-size:14px;color:var(--muted)}
 /* 4. 同じ役割の小見出し（h3）を PC25・スマホ21 にそろえる */
 .section h3,.line-list h3,.day-list h3,.home-item h3,.steps h3{font-size:clamp(21px,calc(1.21rem + .4vw),25px)}
+
+/* 2026-12-16 見学・相談フォームの送信対応 */
+.form .req{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;line-height:1.6;vertical-align:middle}
+.form .req-note{display:block;margin-top:8px;font-size:14px}
+.form .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.form .agree{display:flex;align-items:flex-start;gap:10px;margin-top:28px;font-weight:700;cursor:pointer}
+.form .agree input{width:22px;height:22px;flex:none;margin:4px 0 0;accent-color:var(--ink);border:0;box-shadow:none}
+.form .form-status{min-height:1.6em;margin:16px 0 0;font-size:15px}
+.form .form-status.is-error{color:#a3271b;font-weight:700}
+
+/* 準備中の関連サイト（リンクなし）。触れても動かさない */
+.footer-banner.is-pending,.footer-banner.is-pending:hover{transform:none;box-shadow:none;cursor:default}
+.footer-banner .banner-status{font-size:12px;line-height:1.5;padding:3px 10px}
+.hello-banner .banner-status{border-color:currentColor}
+
+/* 準備中の住居：写真の代わりの枠 */
+.home-photo-empty{display:grid;place-items:center;background:transparent;border:2px dashed currentColor;color:var(--muted);font-size:15px}
+.motion-on .home-item.is-pending.rv.is-in:hover,.home-item.is-pending:hover{transform:none}
+
+/* ===== 2026-12-26 ロゴの線の演出（line.js・intro-gate.js） ===== */
+.intro-paper,.intro-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.intro-paper{z-index:1}.intro-line{z-index:5}
+.line-intro .site-loader{background:#f8f4e9;transition:none}
+.line-intro .site-loader-in{visibility:hidden}
+.rise-tide{transform:translateY(var(--intro-tide,0px))}
+/* 演出のあと、写真をもう一度ふわっと出し直さない（ゆっくりズームだけPCで続ける） */
+.line-intro .rise .rise-photo img{animation:none!important}
+@media(min-width:761px){.line-intro-done .rise.is-ready .rise-photo img{animation:rise-slow-zoom 30s ease-in-out infinite alternate}}
+@media(max-width:760px){.line-intro-done .rise.is-ready .rise-photo img{animation:none}}
+/* 問い合わせの線。人の後ろ、黄色い面の前 */
+.line-thread{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+.line-thread path{fill:none;stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.motion-off .line-thread{display:none}
+@media(max-width:760px){.line-thread path{stroke-width:3.5}.motion-on .finale-side{margin-top:92px}}
+
+/* ===== 2026-12-26 ABOUTの人の登場を作り直し =====
+   以前はPCがスクロール量に直結（頭だけ出た状態で止まる・足や犬が波に隠れたまま）、スマホは画面に入る前に終わっていた。
+   足元は波のふちに合わせ（app.js の stand）、見える位置に来てから時間で飛び出す。絵には紙色のふち（cast-*.webp）を付け、街の絵に埋もれないようにした */
+.motion-on .town-stage .rise-person{transform-origin:50% 100%;transition:transform .35s ease-in;transition-delay:0s}
+.motion-on .town-stage:not(.is-cast) .rise-person{transform:translateY(calc(100% + var(--wave)*1.5))}
+.motion-on .town-stage.is-cast .rise-person{transform:none;animation:cast-jump 1s calc(var(--o)*.16s + .05s) both}
+@keyframes cast-jump{
+ 0%{transform:translateY(calc(100% + var(--wave)*1.5));animation-timing-function:cubic-bezier(.2,.75,.35,1)}
+ 46%{transform:translateY(-17%) rotate(-3deg) scale(.96,1.05);animation-timing-function:cubic-bezier(.55,0,.85,.5)}
+ 70%{transform:translateY(0) scale(1.06,.93);animation-timing-function:ease-out}
+ 85%{transform:translateY(-3%) scale(.99,1.02);animation-timing-function:ease-in}
+ 100%{transform:none}
+}
+/* 縦長のタブレットで人が大きくなりすぎないようにする */
+@media(min-width:761px){.rise-person{max-height:26vw}}
+/* PC：後ろの黄色い波の上下に、人もいっしょに乗る */
+@media(min-width:761px){.motion-on .town-stage .rise-cast{animation:rise-sway-back 3.6s ease-in-out infinite alternate}}
+/* スマホ：街の下に人の立つ場所をあけ、街の絵と重なりすぎないようにする */
+@media(max-width:760px){.town-stage{padding-bottom:calc(var(--wave)*.42 + 20vw)}}

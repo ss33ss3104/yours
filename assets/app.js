@@ -20,7 +20,29 @@ const onMotionChange = fn => { const root = document.documentElement; let st = r
 const chosen=new URLSearchParams(location.search).get('service');
 const select=document.querySelector('#service');
 if(select&&['work','living','short','undecided'].includes(chosen))select.value=chosen;
-document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',event=>event.preventDefault()));
+// 見学・相談フォーム：GASウェブアプリへ送り、成功したら完了ページへ移る。送信先が空の間は電話へ案内する
+document.querySelectorAll('form').forEach(f=>{if(!f.classList.contains('contact-form'))f.addEventListener('submit',event=>event.preventDefault());});
+document.querySelectorAll('form.contact-form').forEach(form=>{
+  const endpoint=form.dataset.endpoint||'';const status=form.querySelector('.form-status');const button=form.querySelector('button[type=submit]');
+  const say=(text,bad)=>{if(status){status.textContent=text;status.classList.toggle('is-error',!!bad);}};
+  const ERR={name:'お名前を入力してください。',email:'メールアドレスの形式をご確認ください。',tel:'電話番号の形式をご確認ください。',agree:'個人情報の取扱いへの同意にチェックを入れてください。',too_soon:'続けて送信されました。少し時間をおいてからお試しください。',busy:'ただいま送信が混み合っています。お手数ですがお電話でご相談ください。'};
+  if(!endpoint){button.disabled=true;button.textContent='送信の準備中です';say('ただいまフォームの準備中です。お手数ですが、お電話（092-707-5893）でご相談ください。');}
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();if(!endpoint||button.disabled)return;
+    const data=new FormData(form);
+    if(!String(data.get('name')||'').trim()){say(ERR.name,true);form.name.focus();return;}
+    if(!form.email.checkValidity()||!String(data.get('email')||'').trim()){say(ERR.email,true);form.email.focus();return;}
+    if(!form.agree.checked){say(ERR.agree,true);form.agree.focus();return;}
+    button.disabled=true;const label=button.textContent;button.textContent='送信中…';say('送信しています。画面を閉じずにお待ちください。');
+    try{
+      const res=await fetch(endpoint,{method:'POST',body:new URLSearchParams(data)});
+      const out=await res.json();
+      if(out&&out.ok){location.href=form.dataset.thanks;return;}
+      say((out&&ERR[out.error])||'送信できませんでした。お手数ですが、お電話（092-707-5893）でご相談ください。',true);
+    }catch(err){say('送信できませんでした。通信状況をご確認のうえ、もう一度お試しいただくか、お電話（092-707-5893）でご相談ください。',true);}
+    button.disabled=false;button.textContent=label;
+  });
+});
 const menuButton=document.querySelector('.menu-toggle');
 const menu=document.querySelector('#site-menu');
 function closeMenu(){document.body.classList.remove('nav-open');menuButton?.setAttribute('aria-expanded','false');if(menuButton)menuButton.textContent='メニュー';}
@@ -219,7 +241,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuButton?.getAttr
     document.fonts?.load ? document.fonts.load('700 40px "fot-tsukuardgothic-std"', '地').catch(() => {}) : 0,
     document.fonts?.load ? document.fonts.load('400 40px "Zen Old Mincho Catch"', 'ま').catch(() => {}) : 0,
   ]);
-  Promise.all([Promise.race([assets, new Promise(r => setTimeout(r, 3500))]), new Promise(r => setTimeout(r, 1500))]).then(ready, ready);
+  const introOn = () => document.documentElement.classList.contains('line-intro');
+  // 初めて来た人には、ロード画面の代わりに線の演出（line.js）を見せる。使えない端末・写真が届かないときは従来のロード画面のまま進む
+  const start = () => {
+    if (!introOn()) return ready();
+    let ok = false; try { ok = photo.complete && photo.naturalWidth && window.yoursIntro?.(ready); } catch (e) { sec.style.removeProperty('--intro-tide'); }
+    if (ok) loader?.classList.add('is-done'); else { document.documentElement.classList.remove('line-intro'); ready(); }
+  };
+  Promise.all([Promise.race([assets, new Promise(r => setTimeout(r, 3500))]), new Promise(r => setTimeout(r, introOn() ? 0 : 1500))]).then(start, start);
   onWidthResize(measure);
   addEventListener('load', measure);
   measure();
@@ -305,11 +334,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuButton?.getAttr
 (() => {
   const root = document.documentElement, town = document.querySelector('.town-story'); if (!town) return;
   const stage = town.querySelector('.town-stage'), island = town.querySelector('.rise-island'), copy = town.querySelector('.town-copy'),
-    wave = town.querySelector('.rise-wave'), people = [...town.querySelectorAll('.rise-person')];
+    wave = town.querySelector('.rise-wave'), back = town.querySelector('.rise-waveback'), people = [...town.querySelectorAll('.rise-person')];
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const seg = (p, a, b) => clamp((p - a) / (b - a));
   const ease = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
-  const backOut = t => { const s = 1.5, u = t - 1; return 1 + u * u * ((s + 1) * u + s); };
+  // 黄色い波のふちの高さ（.rise-waveback のpathと同じ曲線、1440×170）。人の足元をここに合わせ、足や犬が波に隠れないようにする
+  const curve = [[0, 44, 170, 14, 300, 96, 480, 110], [480, 110, 650, 122, 780, 40, 950, 52], [950, 52, 1110, 64, 1250, 122, 1440, 12]];
+  const crest = x => { const c = curve.find(c => x <= c[6]) || curve[2]; let a = 0, b = 1; for (let i = 0; i < 16; i++) { const t = (a + b) / 2, u = 1 - t; (u * u * u * c[0] + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t * t * t * c[6] < x) ? a = t : b = t; } const t = a, u = 1 - t; return u * u * u * c[1] + 3 * u * u * t * c[3] + 3 * u * t * t * c[5] + t * t * t * c[7]; };
+  const stand = () => { const W = stage.clientWidth, h = back.getBoundingClientRect().height; const at = people.map(el => { const l = el.offsetLeft, w = el.offsetWidth; return [.3, .5, .7].reduce((s, f) => s + crest(clamp((l + w * f) / W) * 1440), 0) / 3; }); people.forEach((el, i) => { el.style.bottom = (h * (1 - at[i] / 170) - el.offsetHeight * .05).toFixed(1) + 'px'; }); };
   const on = () => root.classList.contains('motion-on') && !narrowMQ.matches;
   let H = 0, top = 0, travel = 1, iw = 0, y0 = 0, y1 = 0, copy0 = 0, cur = 0, raf = 0;
   function measure() {
@@ -328,10 +360,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuButton?.getAttr
     const x = innerWidth <= 760 ? -iw * .57 : -iw / 2;  // PCは画面の中央
     island.style.transform = `translate3d(${x.toFixed(1)}px,${(y0 + (y1 - y0) * q).toFixed(1)}px,0) scale(${(.86 + .14 * q).toFixed(4)})`;
     copy.style.transform = `translate3d(0,${mix(copy0, 0, ease(seg(p, 0, .5))).toFixed(1)}px,0)`;
-    people.forEach((el, o) => {
-      const t = seg(p, .3 + o * .08, .58 + o * .08);
-      el.style.transform = `translate3d(0,${((1 - backOut(t)) * (el.offsetHeight + wave.offsetHeight * .56 + 24)).toFixed(1)}px,0)`;
-    });
+    // 街が半分以上せり上がったら、人が順に飛び出す。途中の姿勢で止まらないよう、スクロール量ではなく時間で動かす（CSSの cast-jump）
+    if (p > .46) stage.classList.add('is-cast'); else if (p < .2) stage.classList.remove('is-cast');
   }
   function tick() {
     raf = 0; if (!on()) return;
@@ -342,17 +372,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuButton?.getAttr
     if (cur !== target) raf = requestAnimationFrame(tick);
   }
   const kick = () => { if (!raf && on()) raf = requestAnimationFrame(tick); };
-  function reset() { [island, copy, ...people].forEach(el => el.style.removeProperty('transform')); }
-  function sync() { if (on()) { measure(); cur = clamp(scrollY - top, 0, travel); paint(cur); } else reset(); }
+  function reset() { [island, copy].forEach(el => el.style.removeProperty('transform')); }
+  function sync() { stand(); if (on()) { measure(); cur = clamp(scrollY - top, 0, travel); paint(cur); } else reset(); }
   addEventListener('scroll', kick, { passive: true });
   onWidthResize(sync);
   addEventListener('load', sync);
   onMotionChange(sync);
   document.fonts?.ready.then(sync);
   sync();
-  // スマホ：画面に入ったら一度だけ「is-up」を付け、CSSのせり上がり（位置の移動だけ）を始める
+  // スマホ：手前の波（動かない要素）の位置を目印に、街は上の部分が、人は足元が画面に入ってから、それぞれ一度だけ動かす
   if ('IntersectionObserver' in window) {
-    const up = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { stage.classList.add('is-up'); up.disconnect(); } }), { threshold: .3 });
-    up.observe(stage);
-  } else stage.classList.add('is-up');
+    const once = (cls, margin, ok) => { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && ok()) { stage.classList.add(cls); io.disconnect(); } }, { rootMargin: `0px 0px ${margin} 0px` }); io.observe(wave); };
+    once('is-up', '30%', () => true); once('is-cast', '-3%', () => narrowMQ.matches);
+  } else stage.classList.add('is-up', 'is-cast');
 })();
